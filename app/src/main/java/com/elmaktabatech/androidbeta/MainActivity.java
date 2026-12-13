@@ -656,7 +656,7 @@ public class MainActivity extends Activity {
         title.addView(sub);
         title.setPadding(dp(10), 0, 0, 0);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView beta = text("0.5 BETA", 10, BRAND_GOLD, true);
+        TextView beta = text("0.6 BETA", 10, BRAND_GOLD, true);
         beta.setPadding(dp(10), dp(6), dp(10), dp(6));
         beta.setBackground(round(PRIMARY_SOFT, BRAND_GOLD, 1, 20));
         header.addView(beta);
