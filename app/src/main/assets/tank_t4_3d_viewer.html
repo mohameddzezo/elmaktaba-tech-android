@@ -134,5 +134,13 @@ controls.addEventListener('start',()=>{controls.autoRotate=false;});
 document.getElementById('reset').addEventListener('click',()=>{controls.reset();controls.autoRotate=true;});
 loading.classList.add('off');window.pauseTankViewer=()=>{running=false;};window.resumeTankViewer=()=>{if(!running){running=true;animate();}};
 </script>
+<script>
+window.setTimeout(() => {
+  const state = document.getElementById('loading');
+  if (state && !state.classList.contains('off')) {
+    state.innerHTML = '<div class="error">تعذر تحميل مكتبة العرض ثلاثي الأبعاد. اتأكد من اتصال الإنترنت وحاول فتح الصفحة مرة أخرى.</div>';
+  }
+}, 15000);
+</script>
 </body>
 </html>
