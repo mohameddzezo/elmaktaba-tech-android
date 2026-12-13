@@ -417,7 +417,7 @@ public class MainActivity extends Activity {
                 if (webFrame != null) webFrame.removeView(view);
                 view.destroy();
                 webView = new WebView(MainActivity.this);
-                webFrame.addView(webView, new FrameLayout.LayoutParams(
+                webFrame.addView(webView, 0, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                 ));
                 configureWebView();
