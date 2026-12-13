@@ -1,4 +1,4 @@
-# Mobile App Design System — 0.6.0
+# Mobile App Design System — 0.7.0
 
 ## Direction
 Premium Tech: a native-feeling mobile storefront with a deep black foundation, layered charcoal surfaces, crisp white typography, and confident gold highlights. The app uses the same brand family as Elmaktaba Tech while keeping its own mobile layout and interaction patterns rather than imitating the website.
@@ -39,3 +39,10 @@ The official logo remains unchanged. Gold is used for focus, prices, selected na
 
 ## Product scope note
 This is a visual-system and interaction-feedback update. Existing Store API data, product navigation, local favorites, and current website checkout handoff remain as implemented. It does not add a native cart, login, or checkout flow.
+
+
+## Interactive 3D prototype
+- The KOSPET TANK T4 detail page includes a procedural 3D watch viewer.
+- Drag rotates the watch; pinch gestures zoom. Idle auto-rotation stops on touch and pauses when the WebView detaches.
+- This is an approximate concept model built from public dimensions and reference imagery, not official CAD.
+- Three.js 0.187.0 is loaded from jsDelivr at runtime; network access and WebGL support are required.
