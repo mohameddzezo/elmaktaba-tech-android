@@ -872,7 +872,7 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(15), dp(16), dp(15));
-        card.setBackground(round(SURFACE, Color.rgb(48, 48, 48), 1, 14));
+        card.setBackground(round(SURFACE, BORDER, 1, 14));
         card.addView(text(title, 15, INK, true));
         addSpace(card, 5);
         card.addView(text(description, 12, MUTED, false));
