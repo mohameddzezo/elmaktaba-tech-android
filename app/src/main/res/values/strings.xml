@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">المكتبة تك</string>
-    <string name="network_error">تعذر تحميل المتجر. تأكد من اتصال الإنترنت ثم حاول مرة أخرى.</string>
+    <string name="network_error">تعذر تحميل بيانات المتجر. تأكد من الاتصال وحاول مرة أخرى.</string>
     <string name="retry">إعادة المحاولة</string>
 </resources>
