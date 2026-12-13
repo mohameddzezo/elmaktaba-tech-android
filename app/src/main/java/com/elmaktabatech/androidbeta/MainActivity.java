@@ -60,6 +60,11 @@ public class MainActivity extends Activity {
     private int selectedCategoryId = 0;
     private String selectedCategoryName = "";
     private StoreProduct selectedProduct;
+    // Keep detached page views so Back restores the exact previous screen and scroll position.
+    private final ArrayList<View> pageHistory = new ArrayList<>();
+    private final ArrayList<String> pageHistoryScreens = new ArrayList<>();
+    private boolean navigatingRootTab = false;
+    private String currentRootTab = "home";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,12 +94,74 @@ public class MainActivity extends Activity {
     // ----------------------------- Navigation -----------------------------
 
     private void showPage(View view, String screen) {
-        currentScreen = screen;
+        if (!navigatingRootTab && pageFrame.getChildCount() > 0) {
+            View previous = pageFrame.getChildAt(0);
+            if (previous != view) {
+                pageHistory.add(previous);
+                pageHistoryScreens.add(currentScreen);
+            }
+        }
+
+        pageFrame.animate().cancel();
         pageFrame.removeAllViews();
+        currentScreen = screen;
+        view.setAlpha(0f);
+        view.setTranslationX(dp(16));
         pageFrame.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
+        view.animate()
+                .alpha(1f)
+                .translationX(0f)
+                .setDuration(230L)
+                .start();
         updateBottomNavigation();
+    }
+
+    private void showRootTab(String tab, Runnable action) {
+        pageHistory.clear();
+        pageHistoryScreens.clear();
+        currentRootTab = tab;
+        navigatingRootTab = true;
+        try {
+            action.run();
+        } finally {
+            navigatingRootTab = false;
+        }
+    }
+
+    private boolean restorePreviousPage() {
+        if (pageHistory.isEmpty()) return false;
+
+        int last = pageHistory.size() - 1;
+        View previous = pageHistory.remove(last);
+        currentScreen = pageHistoryScreens.remove(last);
+
+        pageFrame.animate().cancel();
+        pageFrame.removeAllViews();
+        previous.setAlpha(0f);
+        previous.setTranslationX(-dp(12));
+        pageFrame.addView(previous, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        previous.animate()
+                .alpha(1f)
+                .translationX(0f)
+                .setDuration(200L)
+                .start();
+        updateBottomNavigation();
+        return true;
+    }
+
+    private void animateEntrance(View view, int order) {
+        view.setAlpha(0f);
+        view.setTranslationY(dp(9));
+        view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(Math.min(order * 32L, 192L))
+                .setDuration(220L)
+                .start();
     }
 
     private void showHome() {
@@ -290,6 +357,10 @@ public class MainActivity extends Activity {
             favorite.setOnClickListener(v -> {
                 toggleFavorite(p);
                 favorite.setText(isFavorite(p.id) ? "♥ إزالة من المفضلة" : "♡ أضف للمفضلة");
+                favorite.animate().cancel();
+                favorite.setScaleX(0.94f);
+                favorite.setScaleY(0.94f);
+                favorite.animate().scaleX(1f).scaleY(1f).setDuration(180L).start();
             });
             content.addView(favorite);
 
@@ -491,6 +562,7 @@ public class MainActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             );
             params.bottomMargin = dp(10);
+            animateEntrance(row, i / 2);
             parent.addView(row, params);
         }
     }
@@ -731,10 +803,10 @@ public class MainActivity extends Activity {
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(3), dp(5), dp(3), dp(5));
         nav.setBackgroundColor(Color.rgb(17, 17, 17));
-        addNavItem(nav, "home", "⌂", "الرئيسية", this::showHome);
-        addNavItem(nav, "categories", "▦", "الأقسام", this::showCategories);
-        addNavItem(nav, "favorites", "♡", "المفضلة", this::showFavorites);
-        addNavItem(nav, "cart", "🛒", "السلة", this::showCart);
+        addNavItem(nav, "home", "⌂", "الرئيسية", () -> showRootTab("home", this::showHome));
+        addNavItem(nav, "categories", "▦", "الأقسام", () -> showRootTab("categories", this::showCategories));
+        addNavItem(nav, "favorites", "♡", "المفضلة", () -> showRootTab("favorites", this::showFavorites));
+        addNavItem(nav, "cart", "🛒", "السلة", () -> showRootTab("cart", this::showCart));
         return nav;
     }
 
@@ -760,8 +832,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < bottomNav.getChildCount(); i++) {
             LinearLayout child = (LinearLayout) bottomNav.getChildAt(i);
             boolean active = currentScreen.equals(child.getTag())
-                    || (currentScreen.equals("products") && "categories".equals(child.getTag()))
-                    || (currentScreen.equals("detail") && "categories".equals(child.getTag()));
+                    || ((currentScreen.equals("products") || currentScreen.equals("detail"))
+                    && currentRootTab.equals(child.getTag()));
             child.setBackground(round(active ? Color.rgb(47, 39, 16) : Color.TRANSPARENT,
                     Color.TRANSPARENT, 0, 12));
             for (int j = 0; j < child.getChildCount(); j++) {
@@ -891,21 +963,13 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        switch (currentScreen) {
-            case "home":
-                super.onBackPressed();
-                break;
-            case "detail":
-                if (selectedCategoryId > 0) showProducts(selectedCategoryId, selectedCategoryName, "");
-                else showHome();
-                break;
-            case "products":
-                showCategories();
-                break;
-            default:
-                showHome();
-                break;
+        if (restorePreviousPage()) return;
+
+        if (!"home".equals(currentScreen)) {
+            showRootTab("home", this::showHome);
+            return;
         }
+        super.onBackPressed();
     }
 
     @Override
