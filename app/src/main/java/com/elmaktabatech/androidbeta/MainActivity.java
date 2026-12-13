@@ -29,16 +29,22 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -75,6 +81,7 @@ public class MainActivity extends Activity {
     private boolean navigatingRootTab = false;
     private String currentRootTab = "home";
     private String lastActiveNavKey = "";
+    private final ArrayList<WebView> modelViewers = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -339,6 +346,94 @@ public class MainActivity extends Activity {
         }));
     }
 
+    private boolean isTankT4(StoreProduct product) {
+        return product != null && product.name != null
+                && product.name.toLowerCase(Locale.ROOT).contains("kospet tank t4");
+    }
+
+    private void add3DViewer(LinearLayout content) {
+        TextView heading = text("تجربة تدوير الساعة 360°", 17, INK, true);
+        content.addView(heading);
+        addSpace(content, 5);
+        TextView subheading = text("اسحب الساعة بإصبعك وشوف جسمها من كل الاتجاهات", 11, MUTED, false);
+        content.addView(subheading);
+        addSpace(content, 10);
+
+        String html = readAssetText("tank_t4_3d_viewer.html");
+        if (TextUtils.isEmpty(html)) {
+            addEmptyState(content, "عارض 3D غير متاح", "ملف تجربة الساعة لم يتم تحميله داخل التطبيق.");
+            return;
+        }
+
+        WebView viewer = new WebView(this);
+        viewer.setBackgroundColor(BG);
+        viewer.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        viewer.setVerticalScrollBarEnabled(false);
+        viewer.setHorizontalScrollBarEnabled(false);
+        viewer.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+        WebSettings settings = viewer.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setSupportZoom(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        }
+
+        viewer.setWebChromeClient(new WebChromeClient());
+        viewer.setWebViewClient(new WebViewClient());
+        viewer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                viewer.onResume();
+                viewer.evaluateJavascript("window.resumeTankViewer && window.resumeTankViewer()", null);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                viewer.evaluateJavascript("window.pauseTankViewer && window.pauseTankViewer()", null);
+                viewer.onPause();
+            }
+        });
+
+        modelViewers.add(viewer);
+        viewer.loadDataWithBaseURL(
+                "https://elmaktabatech.com/app-3d/",
+                html,
+                "text/html",
+                "UTF-8",
+                null
+        );
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(350)
+        );
+        content.addView(viewer, params);
+        addSpace(content, 7);
+        TextView footnote = text("مجسم 3D تجريبي مبني على أبعاد وتصميم الساعة. اسحب للتدوير واستخدم إصبعين للتقريب.", 10, MUTED, false);
+        footnote.setGravity(Gravity.CENTER);
+        content.addView(footnote);
+    }
+
+    private String readAssetText(String assetName) {
+        try (InputStream input = getAssets().open(assetName);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+            return output.toString("UTF-8");
+        } catch (Exception e) {
+            android.util.Log.e("Elmaktaba3D", "Unable to read 3D viewer asset", e);
+            return "";
+        }
+    }
+
     private void addProductGallery(LinearLayout content, StoreProduct product) {
         ArrayList<String> urls = new ArrayList<>(product.imageUrls);
         if (urls.isEmpty() && !TextUtils.isEmpty(product.imageUrl)) urls.add(product.imageUrl);
@@ -498,6 +593,12 @@ public class MainActivity extends Activity {
             StoreProduct p = detailed == null ? product : detailed;
             selectedProduct = p;
             content.removeAllViews();
+            if (isTankT4(p)) {
+                add3DViewer(content);
+                addSpace(content, 16);
+                content.addView(sectionTitle("صور المنتج", "الصور الأصلية من المتجر"));
+                addSpace(content, 8);
+            }
             addProductGallery(content, p);
             addSpace(content, 18);
 
@@ -1233,6 +1334,16 @@ public class MainActivity extends Activity {
         pageHistory.clear();
         pageHistoryScreens.clear();
         imageCache.evictAll();
+        for (WebView viewer : modelViewers) {
+            try {
+                viewer.stopLoading();
+                viewer.loadUrl("about:blank");
+                viewer.destroy();
+            } catch (Exception ignored) {
+                // Activity is being torn down; release any remaining WebView resources.
+            }
+        }
+        modelViewers.clear();
         io.shutdownNow();
         super.onDestroy();
     }
