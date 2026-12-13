@@ -10,6 +10,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
+import android.view.MotionEvent;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.text.Html;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -42,16 +45,16 @@ import java.util.concurrent.Executors;
 import android.util.LruCache;
 
 public class MainActivity extends Activity {
-    // App-native visual identity: light editorial surfaces, navy typography, blue actions.
-    private static final int BG = Color.rgb(247, 248, 251);
-    private static final int SURFACE = Color.WHITE;
-    private static final int SURFACE_ALT = Color.rgb(241, 244, 249);
-    private static final int BRAND_GOLD = Color.rgb(143, 101, 0);
-    private static final int INK = Color.rgb(25, 39, 58);
-    private static final int MUTED = Color.rgb(100, 116, 139);
-    private static final int PRIMARY = Color.rgb(37, 99, 235);
-    private static final int PRIMARY_SOFT = Color.rgb(235, 242, 255);
-    private static final int BORDER = Color.rgb(225, 231, 239);
+    // Premium Tech identity: deep black surfaces, crisp white text, signature gold actions.
+    private static final int BG = Color.rgb(9, 9, 9);
+    private static final int SURFACE = Color.rgb(20, 20, 20);
+    private static final int SURFACE_ALT = Color.rgb(31, 31, 31);
+    private static final int BRAND_GOLD = Color.rgb(245, 197, 24);
+    private static final int INK = Color.rgb(248, 248, 248);
+    private static final int MUTED = Color.rgb(168, 168, 168);
+    private static final int PRIMARY = Color.rgb(245, 197, 24);
+    private static final int PRIMARY_SOFT = Color.rgb(48, 39, 13);
+    private static final int BORDER = Color.rgb(53, 53, 53);
     private static final String PREFS = "elmaktaba_native_v030";
     private static final String FAVORITES = "favorite_products";
 
@@ -70,17 +73,14 @@ public class MainActivity extends Activity {
     private final ArrayList<String> pageHistoryScreens = new ArrayList<>();
     private boolean navigatingRootTab = false;
     private String currentRootTab = "home";
+    private String lastActiveNavKey = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(SURFACE);
-        int systemUiFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            systemUiFlags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        }
-        getWindow().getDecorView().setSystemUiVisibility(systemUiFlags);
+        getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(0);
 
         appRoot = new LinearLayout(this);
         appRoot.setOrientation(LinearLayout.VERTICAL);
@@ -119,14 +119,19 @@ public class MainActivity extends Activity {
         pageFrame.removeAllViews();
         currentScreen = screen;
         view.setAlpha(0f);
-        view.setTranslationX(dp(16));
+        view.setScaleX(0.985f);
+        view.setScaleY(0.985f);
+        view.setTranslationX(dp(18));
         pageFrame.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
         view.animate()
                 .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
                 .translationX(0f)
-                .setDuration(230L)
+                .setInterpolator(new DecelerateInterpolator(1.5f))
+                .setDuration(280L)
                 .start();
         updateBottomNavigation();
     }
@@ -153,14 +158,19 @@ public class MainActivity extends Activity {
         pageFrame.animate().cancel();
         pageFrame.removeAllViews();
         previous.setAlpha(0f);
-        previous.setTranslationX(-dp(12));
+        previous.setScaleX(0.99f);
+        previous.setScaleY(0.99f);
+        previous.setTranslationX(-dp(14));
         pageFrame.addView(previous, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
         previous.animate()
                 .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
                 .translationX(0f)
-                .setDuration(200L)
+                .setInterpolator(new DecelerateInterpolator(1.4f))
+                .setDuration(240L)
                 .start();
         updateBottomNavigation();
         return true;
@@ -168,12 +178,17 @@ public class MainActivity extends Activity {
 
     private void animateEntrance(View view, int order) {
         view.setAlpha(0f);
-        view.setTranslationY(dp(9));
+        view.setScaleX(0.975f);
+        view.setScaleY(0.975f);
+        view.setTranslationY(dp(12));
         view.animate()
                 .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
                 .translationY(0f)
-                .setStartDelay(Math.min(order * 32L, 192L))
-                .setDuration(220L)
+                .setInterpolator(new DecelerateInterpolator(1.35f))
+                .setStartDelay(Math.min(order * 42L, 210L))
+                .setDuration(280L)
                 .start();
     }
 
@@ -185,7 +200,9 @@ public class MainActivity extends Activity {
         addSpace(body, 16);
         addSearch(body);
         addSpace(body, 16);
-        body.addView(createHero());
+        View hero = createHero();
+        animateEntrance(hero, 0);
+        body.addView(hero);
         addSpace(body, 22);
         body.addView(sectionTitle("تسوق حسب القسم", "أقسام المتجر"));
         addSpace(body, 10);
@@ -222,10 +239,12 @@ public class MainActivity extends Activity {
                 rowParams.bottomMargin = dp(9);
                 categoryContainer.addView(row, rowParams);
             }
-            TextView all = actionText("عرض كل الأقسام  ←", BRAND_GOLD, SURFACE);
+            TextView all = actionText("عرض كل الأقسام  ←", BG, BRAND_GOLD);
             all.setPadding(dp(12), dp(13), dp(12), dp(13));
             all.setGravity(Gravity.CENTER);
             all.setOnClickListener(v -> showCategories());
+            applyPressFeedback(all);
+            animateEntrance(all, visibleCount / 2);
             categoryContainer.addView(all);
         }));
 
@@ -284,6 +303,8 @@ public class MainActivity extends Activity {
                 TextView arrow = text("‹", 25, BRAND_GOLD, true);
                 card.addView(arrow);
                 card.setOnClickListener(v -> showProducts(category.id, category.name, ""));
+                applyPressFeedback(card);
+                animateEntrance(card, categories.indexOf(category));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, dp(82)
                 );
@@ -373,15 +394,17 @@ public class MainActivity extends Activity {
                 favorite.animate().cancel();
                 favorite.setScaleX(0.94f);
                 favorite.setScaleY(0.94f);
-                favorite.animate().scaleX(1f).scaleY(1f).setDuration(180L).start();
+                favorite.animate().scaleX(1.08f).scaleY(1.08f).setDuration(100L).withEndAction(() -> favorite.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()).start();
             });
+            applyPressFeedback(favorite);
             content.addView(favorite);
 
             addSpace(content, 10);
             TextView buy = actionText(p.hasOptions ? "اختيار المقاس أو اللون وإكمال الشراء" : "إكمال الشراء",
-                    Color.WHITE, PRIMARY);
+                    BG, PRIMARY);
             buy.setPadding(dp(12), dp(15), dp(12), dp(15));
             buy.setOnClickListener(v -> openUrl(p.permalink));
+            applyPressFeedback(buy);
             content.addView(buy);
             addSpace(content, 12);
             TextView checkoutNote = text("صفحة المنتج دي أصلية داخل التطبيق. إتمام الشراء لسه بيتم من نظام المتجر الحالي لحد ما نكمل ربط السلة والدفع بشكل آمن.", 11, MUTED, false);
@@ -436,9 +459,10 @@ public class MainActivity extends Activity {
         body.setLineSpacing(dp(4), 1f);
         panel.addView(body);
         addSpace(panel, 18);
-        TextView open = actionText("فتح سلة الموقع الحالية", Color.WHITE, PRIMARY);
+        TextView open = actionText("فتح سلة الموقع الحالية", BG, PRIMARY);
         open.setPadding(dp(18), dp(14), dp(18), dp(14));
         open.setOnClickListener(v -> openUrl("https://elmaktabatech.com/cart/"));
+        applyPressFeedback(open);
         panel.addView(open);
         content.addView(panel);
         addSpace(content, 18);
@@ -463,9 +487,9 @@ public class MainActivity extends Activity {
         title.addView(sub);
         title.setPadding(dp(10), 0, 0, 0);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView beta = text("0.4 BETA", 10, PRIMARY, true);
+        TextView beta = text("0.5 BETA", 10, BRAND_GOLD, true);
         beta.setPadding(dp(10), dp(6), dp(10), dp(6));
-        beta.setBackground(round(PRIMARY_SOFT, Color.rgb(211, 225, 247), 1, 20));
+        beta.setBackground(round(PRIMARY_SOFT, BRAND_GOLD, 1, 20));
         header.addView(beta);
         parent.addView(header);
     }
@@ -484,7 +508,7 @@ public class MainActivity extends Activity {
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         input.setBackground(round(SURFACE, BORDER, 1, 14));
         row.addView(input, new LinearLayout.LayoutParams(0, dp(50), 1f));
-        TextView go = actionText("بحث", Color.WHITE, PRIMARY);
+        TextView go = actionText("بحث", BG, PRIMARY);
         go.setPadding(dp(16), dp(12), dp(16), dp(12));
         LinearLayout.LayoutParams goParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(50)
@@ -500,6 +524,7 @@ public class MainActivity extends Activity {
             }
         };
         go.setOnClickListener(v -> search.run());
+        applyPressFeedback(go);
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH
                     || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
@@ -518,10 +543,10 @@ public class MainActivity extends Activity {
         hero.setElevation(dp(2));
         hero.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.rgb(232, 241, 255), Color.rgb(246, 249, 253), Color.WHITE}
+                new int[]{Color.rgb(48, 39, 13), Color.rgb(24, 23, 19), Color.rgb(16, 16, 16)}
         ));
         ((GradientDrawable) hero.getBackground()).setCornerRadius(dp(20));
-        ((GradientDrawable) hero.getBackground()).setStroke(dp(1), Color.rgb(211, 225, 247));
+        ((GradientDrawable) hero.getBackground()).setStroke(dp(1), Color.rgb(105, 82, 22));
         hero.addView(text("تجربة تسوق جديدة", 11, BRAND_GOLD, true));
         addSpace(hero, 9);
         TextView headline = text("التكنولوجيا اللي بتحبها\nأقرب ليك من أي وقت", 23, INK, true);
@@ -530,9 +555,10 @@ public class MainActivity extends Activity {
         addSpace(hero, 8);
         hero.addView(text("اختار المنتج، شوف تفاصيله، واحفظ اللي يعجبك في تطبيق المكتبة تك.", 13, MUTED, false));
         addSpace(hero, 15);
-        TextView shop = actionText("اكتشف المنتجات  ←", Color.WHITE, PRIMARY);
+        TextView shop = actionText("اكتشف المنتجات  ←", BG, PRIMARY);
         shop.setPadding(dp(15), dp(12), dp(15), dp(12));
         shop.setOnClickListener(v -> showCategories());
+        applyPressFeedback(shop);
         hero.addView(shop, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ));
@@ -555,6 +581,7 @@ public class MainActivity extends Activity {
         addSpace(card, 3);
         card.addView(text(category.count + " منتج", 10, MUTED, false));
         card.setOnClickListener(v -> showProducts(category.id, category.name, ""));
+        applyPressFeedback(card);
         return card;
     }
 
@@ -589,7 +616,8 @@ public class MainActivity extends Activity {
         card.setBackground(round(SURFACE, BORDER, 1, 14));
         card.setElevation(dp(2));
         ImageView image = new ImageView(this);
-        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setPadding(dp(5), dp(5), dp(5), dp(5));
         image.setBackground(round(SURFACE_ALT, SURFACE_ALT, 0, 10));
         card.addView(image, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(145)
@@ -605,10 +633,11 @@ public class MainActivity extends Activity {
         TextView price = text(product.price, 13, BRAND_GOLD, true);
         card.addView(price);
         addSpace(card, 7);
-        TextView detail = actionText("التفاصيل  ←", BRAND_GOLD, SURFACE_ALT);
+        TextView detail = actionText("التفاصيل  ←", BG, BRAND_GOLD);
         detail.setPadding(dp(8), dp(9), dp(8), dp(9));
         card.addView(detail);
         card.setOnClickListener(v -> showProduct(product));
+        applyPressFeedback(card);
         return card;
     }
 
@@ -818,8 +847,8 @@ public class MainActivity extends Activity {
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(3), dp(5), dp(3), dp(5));
-        nav.setBackgroundColor(SURFACE);
-        nav.setElevation(dp(10));
+        nav.setBackgroundColor(Color.rgb(15, 15, 15));
+        nav.setElevation(dp(12));
         addNavItem(nav, "home", "⌂", "الرئيسية", () -> showRootTab("home", this::showHome));
         addNavItem(nav, "categories", "▦", "الأقسام", () -> showRootTab("categories", this::showCategories));
         addNavItem(nav, "favorites", "♡", "المفضلة", () -> showRootTab("favorites", this::showFavorites));
@@ -839,6 +868,7 @@ public class MainActivity extends Activity {
         item.addView(iconView);
         item.addView(label);
         item.setOnClickListener(v -> action.run());
+        applyPressFeedback(item);
         nav.addView(item, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         return;
@@ -852,9 +882,18 @@ public class MainActivity extends Activity {
                     || ((currentScreen.equals("products") || currentScreen.equals("detail"))
                     && currentRootTab.equals(child.getTag()));
             child.setBackground(round(active ? PRIMARY_SOFT : Color.TRANSPARENT,
-                    active ? Color.rgb(211, 225, 247) : Color.TRANSPARENT, active ? 1 : 0, 12));
+                    active ? Color.rgb(105, 82, 22) : Color.TRANSPARENT, active ? 1 : 0, 12));
+            if (active && !String.valueOf(child.getTag()).equals(lastActiveNavKey)) {
+                child.animate().cancel();
+                child.setScaleX(0.90f);
+                child.setScaleY(0.90f);
+                child.animate().scaleX(1f).scaleY(1f)
+                        .setInterpolator(new OvershootInterpolator(1.25f))
+                        .setDuration(260L).start();
+                lastActiveNavKey = String.valueOf(child.getTag());
+            }
             for (int j = 0; j < child.getChildCount(); j++) {
-                ((TextView) child.getChildAt(j)).setTextColor(active ? PRIMARY : MUTED);
+                ((TextView) child.getChildAt(j)).setTextColor(active ? BRAND_GOLD : MUTED);
             }
         }
     }
@@ -880,6 +919,7 @@ public class MainActivity extends Activity {
         TextView cta = text(action + "  ←", 12, BRAND_GOLD, true);
         card.addView(cta);
         card.setOnClickListener(click);
+        applyPressFeedback(card);
         return card;
     }
 
@@ -927,7 +967,9 @@ public class MainActivity extends Activity {
     private TextView actionText(String value, int color, int background) {
         TextView view = text(value, 13, color, true);
         view.setGravity(Gravity.CENTER);
-        view.setBackground(round(background, background, 0, 10));
+        view.setBackground(round(background, background, 0, 12));
+        view.setPadding(dp(10), dp(2), dp(10), dp(2));
+        applyPressFeedback(view);
         return view;
     }
 
@@ -940,6 +982,34 @@ public class MainActivity extends Activity {
         view.setGravity(Gravity.CENTER_VERTICAL);
         view.setTextDirection(View.TEXT_DIRECTION_RTL);
         return view;
+    }
+
+    /**
+     * Lightweight touch feedback shared by tappable surfaces.
+     * Returning false keeps normal click and parent touch dispatch intact.
+     */
+    private void applyPressFeedback(View view) {
+        view.setOnTouchListener((target, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                target.animate().cancel();
+                target.animate()
+                        .scaleX(0.975f)
+                        .scaleY(0.975f)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .setDuration(90L)
+                        .start();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                target.animate().cancel();
+                target.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setInterpolator(new DecelerateInterpolator(1.4f))
+                        .setDuration(170L)
+                        .start();
+            }
+            return false;
+        });
     }
 
     private GradientDrawable round(int color, int strokeColor, int stroke, int radius) {
