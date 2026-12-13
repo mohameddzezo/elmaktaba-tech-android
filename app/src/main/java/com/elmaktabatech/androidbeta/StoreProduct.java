@@ -5,19 +5,27 @@ import org.json.JSONObject;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 
 final class StoreProduct {
     final int id;
     final String name;
     final String permalink;
     final String imageUrl;
+    final List<String> imageUrls;
+    final String sku;
     final String price;
     final String regularPrice;
     final String shortDescription;
     final String description;
+    final String averageRating;
+    final int reviewCount;
     final boolean onSale;
     final boolean inStock;
     final boolean hasOptions;
+    final boolean isPurchasable;
+    final String lowStockRemaining;
     final JSONObject raw;
 
     StoreProduct(JSONObject json) {
@@ -25,16 +33,29 @@ final class StoreProduct {
         id = json.optInt("id", 0);
         name = json.optString("name", "منتج");
         permalink = json.optString("permalink", "https://elmaktabatech.com/");
+        sku = json.optString("sku", "");
         shortDescription = json.optString("short_description", "");
         description = json.optString("description", "");
         onSale = json.optBoolean("on_sale", false);
         inStock = json.optBoolean("is_in_stock", false);
         hasOptions = json.optBoolean("has_options", false);
+        isPurchasable = json.optBoolean("is_purchasable", true);
+        averageRating = json.optString("average_rating", "");
+        reviewCount = json.optInt("review_count", 0);
+        lowStockRemaining = json.isNull("low_stock_remaining")
+                ? "" : json.optString("low_stock_remaining", "");
 
+        imageUrls = new ArrayList<>();
         JSONArray images = json.optJSONArray("images");
-        JSONObject firstImage = images == null || images.length() == 0
-                ? null : images.optJSONObject(0);
-        imageUrl = firstImage == null ? "" : firstImage.optString("src", "");
+        if (images != null) {
+            for (int i = 0; i < images.length(); i++) {
+                JSONObject image = images.optJSONObject(i);
+                if (image == null) continue;
+                String src = image.optString("src", "");
+                if (!src.isEmpty() && !imageUrls.contains(src)) imageUrls.add(src);
+            }
+        }
+        imageUrl = imageUrls.isEmpty() ? "" : imageUrls.get(0);
 
         JSONObject prices = json.optJSONObject("prices");
         price = formatPrice(prices, "price");
