@@ -3,4 +3,5 @@
     <string name="app_name">المكتبة تك</string>
     <string name="network_error">تعذر تحميل بيانات المتجر. تأكد من الاتصال وحاول مرة أخرى.</string>
     <string name="retry">إعادة المحاولة</string>
+    <string name="beta_version">0.5 BETA</string>
 </resources>
