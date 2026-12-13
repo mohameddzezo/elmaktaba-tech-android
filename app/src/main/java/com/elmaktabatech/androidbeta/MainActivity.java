@@ -41,7 +41,6 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.rgb(17, 17, 17));
         getWindow().setNavigationBarColor(Color.rgb(17, 17, 17));
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         CookieManager.getInstance().setAcceptCookie(true);
 
         root = new FrameLayout(this);
@@ -89,10 +88,6 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WebView.enableSafeBrowsing(this, null);
-        }
 
         webView.setBackgroundColor(Color.WHITE);
         webView.setWebViewClient(new WebViewClient() {
