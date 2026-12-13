@@ -97,6 +97,10 @@ public class MainActivity extends Activity {
         if (!navigatingRootTab && pageFrame.getChildCount() > 0) {
             View previous = pageFrame.getChildAt(0);
             if (previous != view) {
+                if (pageHistory.size() >= 20) {
+                    pageHistory.remove(0);
+                    pageHistoryScreens.remove(0);
+                }
                 pageHistory.add(previous);
                 pageHistoryScreens.add(currentScreen);
             }
@@ -974,6 +978,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        pageHistory.clear();
+        pageHistoryScreens.clear();
+        imageCache.evictAll();
         io.shutdownNow();
         super.onDestroy();
     }
