@@ -41,6 +41,26 @@ final class StoreApiClient {
         return getObject("/products/" + productId);
     }
 
+    static JSONArray getProductVariations(int productId, int perPage)
+            throws IOException, JSONException {
+        return getArray("/products?type=variation&parent=" + productId + "&per_page=" + perPage);
+    }
+
+    static JSONArray getProductReviews(int productId, int perPage, int page)
+            throws IOException, JSONException {
+        return getArray("/products/reviews?product_id=" + productId
+                + "&per_page=" + perPage + "&page=" + page + "&orderby=date&order=desc");
+    }
+
+    static JSONArray getProductAttributes() throws IOException, JSONException {
+        return getArray("/products/attributes");
+    }
+
+    static JSONArray getProductAttributeTerms(int attributeId, int perPage)
+            throws IOException, JSONException {
+        return getArray("/products/attributes/" + attributeId + "/terms?per_page=" + perPage);
+    }
+
     private static JSONArray getArray(String path) throws IOException, JSONException {
         Object parsed = new org.json.JSONTokener(request(path)).nextValue();
         if (!(parsed instanceof JSONArray)) {
@@ -66,7 +86,7 @@ final class StoreApiClient {
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(18000);
             connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", "ElmaktabaTechAndroid/0.3.0");
+            connection.setRequestProperty("User-Agent", "ElmaktabaTechAndroid/0.6.0");
 
             int status = connection.getResponseCode();
             InputStream stream = status >= 200 && status < 300
