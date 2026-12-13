@@ -3,6 +3,7 @@ plugins {
 }
 android {
     namespace 'com.elmaktabatech.androidbeta'
+    // 0.3.1: Correct adaptive launcher icon foreground and platform fallback.
     compileSdk 36
     defaultConfig {
         applicationId 'com.elmaktabatech.androidbeta'
