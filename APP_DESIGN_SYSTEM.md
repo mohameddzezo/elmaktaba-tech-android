@@ -1,4 +1,4 @@
-# Mobile App Design System — 0.5.0
+# Mobile App Design System — 0.6.0
 
 ## Direction
 Premium Tech: a native-feeling mobile storefront with a deep black foundation, layered charcoal surfaces, crisp white typography, and confident gold highlights. The app uses the same brand family as Elmaktaba Tech while keeping its own mobile layout and interaction patterns rather than imitating the website.
@@ -31,6 +31,11 @@ The official logo remains unchanged. Gold is used for focus, prices, selected na
 - Bottom navigation: short spring-like scale response when the selected tab changes.
 - Favorite action: brief heart pulse.
 - No continuous or distracting looping animations.
+
+## Product-detail experience
+- Display every product image exposed by the Store API in a swipeable gallery with selectable thumbnails.
+- Show rating, review count, SKU, sale pricing and purchasability only when supplied by the API.
+- Preserve formatted product description HTML instead of flattening all content into plain text.
 
 ## Product scope note
 This is a visual-system and interaction-feedback update. Existing Store API data, product navigation, local favorites, and current website checkout handoff remain as implemented. It does not add a native cart, login, or checkout flow.
