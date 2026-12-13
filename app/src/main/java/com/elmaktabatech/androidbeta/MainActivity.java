@@ -338,6 +338,153 @@ public class MainActivity extends Activity {
         }));
     }
 
+    private void addProductGallery(LinearLayout content, StoreProduct product) {
+        ArrayList<String> urls = new ArrayList<>(product.imageUrls);
+        if (urls.isEmpty() && !TextUtils.isEmpty(product.imageUrl)) urls.add(product.imageUrl);
+
+        FrameLayout gallery = new FrameLayout(this);
+        gallery.setBackground(round(SURFACE, BORDER, 1, 20));
+        gallery.setClipToOutline(true);
+        ImageView mainImage = new ImageView(this);
+        mainImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mainImage.setBackground(round(SURFACE_ALT, SURFACE_ALT, 0, 18));
+        mainImage.setPadding(dp(12), dp(12), dp(12), dp(12));
+        gallery.addView(mainImage, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(300)
+        ));
+
+        TextView counter = text(urls.isEmpty() ? "لا توجد صورة" : "1 / " + urls.size(), 11, INK, true);
+        counter.setGravity(Gravity.CENTER);
+        counter.setPadding(dp(12), dp(6), dp(12), dp(6));
+        counter.setBackground(round(SURFACE_ALT, BORDER, 1, 20));
+        FrameLayout.LayoutParams counterParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+        );
+        counterParams.bottomMargin = dp(10);
+        gallery.addView(counter, counterParams);
+
+        final int[] activeIndex = {0};
+        ArrayList<ImageView> thumbnails = new ArrayList<>();
+        Runnable updateGallery = () -> {
+            if (urls.isEmpty()) return;
+            String imageUrl = urls.get(activeIndex[0]);
+            mainImage.animate().cancel();
+            mainImage.animate().alpha(0.35f).setDuration(90L).withEndAction(() -> {
+                loadImage(mainImage, imageUrl);
+                mainImage.animate().alpha(1f).setDuration(180L).start();
+            }).start();
+            counter.setText((activeIndex[0] + 1) + " / " + urls.size());
+            for (int i = 0; i < thumbnails.size(); i++) {
+                boolean selected = i == activeIndex[0];
+                thumbnails.get(i).setBackground(round(
+                        selected ? PRIMARY_SOFT : SURFACE_ALT,
+                        selected ? BRAND_GOLD : BORDER,
+                        selected ? 2 : 1,
+                        12
+                ));
+            }
+        };
+
+        if (!urls.isEmpty()) {
+            loadImage(mainImage, urls.get(0));
+            mainImage.setContentDescription("صور " + product.name + " — اسحب يمين أو شمال للتغيير");
+            final float[] touchStartX = {0f};
+            mainImage.setOnTouchListener((view, event) -> {
+                if (urls.size() <= 1) return false;
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        touchStartX[0] = event.getX();
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        float delta = touchStartX[0] - event.getX();
+                        if (Math.abs(delta) > dp(44)) {
+                            if (delta > 0 && activeIndex[0] < urls.size() - 1) {
+                                activeIndex[0]++;
+                            } else if (delta < 0 && activeIndex[0] > 0) {
+                                activeIndex[0]--;
+                            }
+                            updateGallery.run();
+                        }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        return true;
+                    default:
+                        return true;
+                }
+            });
+        }
+
+        content.addView(gallery, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(300)
+        ));
+
+        if (urls.size() > 1) {
+            addSpace(content, 10);
+            HorizontalScrollView stripScroll = new HorizontalScrollView(this);
+            stripScroll.setHorizontalScrollBarEnabled(false);
+            stripScroll.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            LinearLayout strip = new LinearLayout(this);
+            strip.setOrientation(LinearLayout.HORIZONTAL);
+            strip.setGravity(Gravity.CENTER_VERTICAL);
+            for (int i = 0; i < urls.size(); i++) {
+                final int index = i;
+                ImageView thumb = new ImageView(this);
+                thumb.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                thumb.setPadding(dp(4), dp(4), dp(4), dp(4));
+                LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(dp(68), dp(68));
+                thumbParams.leftMargin = dp(7);
+                thumb.setBackground(round(i == 0 ? PRIMARY_SOFT : SURFACE_ALT,
+                        i == 0 ? BRAND_GOLD : BORDER, i == 0 ? 2 : 1, 12));
+                strip.addView(thumb, thumbParams);
+                loadImage(thumb, urls.get(i));
+                thumb.setOnClickListener(v -> {
+                    activeIndex[0] = index;
+                    updateGallery.run();
+                });
+                applyPressFeedback(thumb);
+                thumbnails.add(thumb);
+            }
+            stripScroll.addView(strip);
+            content.addView(stripScroll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(74)
+            ));
+            TextView hint = text("اسحب الصورة أو اختار زاوية من الصور بالأسفل", 10, MUTED, false);
+            hint.setGravity(Gravity.CENTER);
+            addSpace(content, 4);
+            content.addView(hint);
+        }
+    }
+
+    private void addProductMeta(LinearLayout content, StoreProduct product) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        boolean hasMeta = false;
+
+        if (!TextUtils.isEmpty(product.averageRating)
+                && !"0".equals(product.averageRating)
+                && !"0.0".equals(product.averageRating)) {
+            TextView rating = text("★ " + product.averageRating
+                    + (product.reviewCount > 0 ? " (" + product.reviewCount + " تقييم)" : ""),
+                    11, BRAND_GOLD, true);
+            rating.setPadding(0, 0, dp(12), 0);
+            row.addView(rating);
+            hasMeta = true;
+        }
+
+        if (!TextUtils.isEmpty(product.sku)) {
+            TextView sku = text("كود المنتج: " + product.sku, 10, MUTED, false);
+            row.addView(sku);
+            hasMeta = true;
+        }
+
+        if (hasMeta) {
+            addSpace(content, 5);
+            content.addView(row);
+        }
+    }
+
     private void showProduct(StoreProduct product) {
         selectedProduct = product;
         LinearLayout page = createPageColumn();
@@ -350,22 +497,14 @@ public class MainActivity extends Activity {
             StoreProduct p = detailed == null ? product : detailed;
             selectedProduct = p;
             content.removeAllViews();
-            LinearLayout imageWrap = new LinearLayout(this);
-            imageWrap.setGravity(Gravity.CENTER);
-            imageWrap.setBackground(round(SURFACE, SURFACE, 0, 20));
-            ImageView image = new ImageView(this);
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            imageWrap.addView(image, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(270)
-            ));
-            loadImage(image, p.imageUrl);
-            content.addView(imageWrap, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(270)
-            ));
-            addSpace(content, 16);
-            content.addView(text(p.name, 21, INK, true));
-            addSpace(content, 9);
-            TextView price = text(p.price, 22, BRAND_GOLD, true);
+            addProductGallery(content, p);
+            addSpace(content, 18);
+
+            content.addView(text(p.name, 22, INK, true));
+            addProductMeta(content, p);
+            addSpace(content, 10);
+
+            TextView price = text(p.price, 25, BRAND_GOLD, true);
             content.addView(price);
             if (p.onSale && !TextUtils.isEmpty(p.regularPrice) && !p.regularPrice.equals(p.price)) {
                 addSpace(content, 4);
@@ -373,16 +512,37 @@ public class MainActivity extends Activity {
                 content.addView(old);
             }
             addSpace(content, 10);
-            TextView stock = text(p.inStock ? "متاح حاليًا" : "غير متاح حاليًا", 12,
+
+            TextView stock = text(p.inStock ? "● متاح حاليًا" : "● غير متاح حاليًا", 12,
                     p.inStock ? Color.rgb(104, 201, 129) : Color.rgb(239, 111, 111), true);
             content.addView(stock);
-            addSpace(content, 16);
-            content.addView(sectionTitle("وصف المنتج", "معلومات من صفحة المنتج"));
+            if (!TextUtils.isEmpty(p.lowStockRemaining)) {
+                addSpace(content, 4);
+                content.addView(text("المتبقي: " + p.lowStockRemaining, 11, MUTED, false));
+            }
+            addSpace(content, 18);
+
+            content.addView(sectionTitle("وصف المنتج", "المعلومات الكاملة من المتجر"));
             addSpace(content, 8);
             String desc = !TextUtils.isEmpty(p.description) ? p.description : p.shortDescription;
-            TextView description = text(stripHtml(desc), 14, MUTED, false);
-            description.setLineSpacing(dp(4), 1f);
-            content.addView(description);
+            if (!TextUtils.isEmpty(desc)) {
+                TextView description = text("", 14, INK, false);
+                description.setText(Html.fromHtml(desc, Html.FROM_HTML_MODE_LEGACY));
+                description.setLineSpacing(dp(5), 1.08f);
+                description.setMaxLines(7);
+                content.addView(description);
+                TextView more = text("قراءة المزيد  ↓", 12, BRAND_GOLD, true);
+                more.setPadding(0, dp(8), 0, dp(8));
+                more.setOnClickListener(v -> {
+                    boolean collapsed = description.getMaxLines() == 7;
+                    description.setMaxLines(collapsed ? Integer.MAX_VALUE : 7);
+                    more.setText(collapsed ? "عرض أقل  ↑" : "قراءة المزيد  ↓");
+                });
+                applyPressFeedback(more);
+                content.addView(more);
+            } else {
+                content.addView(text("لا يوجد وصف إضافي لهذا المنتج.", 13, MUTED, false));
+            }
             addSpace(content, 18);
 
             TextView favorite = actionText(isFavorite(p.id) ? "♥ إزالة من المفضلة" : "♡ أضف للمفضلة",
@@ -400,12 +560,20 @@ public class MainActivity extends Activity {
             content.addView(favorite);
 
             addSpace(content, 10);
-            TextView buy = actionText(p.hasOptions ? "اختيار المقاس أو اللون وإكمال الشراء" : "إكمال الشراء",
-                    BG, PRIMARY);
-            buy.setPadding(dp(12), dp(15), dp(12), dp(15));
-            buy.setOnClickListener(v -> openUrl(p.permalink));
-            applyPressFeedback(buy);
-            content.addView(buy);
+            if (p.isPurchasable) {
+                TextView buy = actionText(p.hasOptions ? "اختيار المقاس أو اللون وإكمال الشراء" : "إكمال الشراء",
+                        BG, PRIMARY);
+                buy.setPadding(dp(12), dp(15), dp(12), dp(15));
+                buy.setOnClickListener(v -> openUrl(p.permalink));
+                applyPressFeedback(buy);
+                content.addView(buy);
+            } else {
+                TextView unavailable = text("المنتج غير قابل للشراء حاليًا", 13, MUTED, true);
+                unavailable.setGravity(Gravity.CENTER);
+                unavailable.setPadding(dp(12), dp(15), dp(12), dp(15));
+                unavailable.setBackground(round(SURFACE_ALT, BORDER, 1, 12));
+                content.addView(unavailable);
+            }
             addSpace(content, 12);
             TextView checkoutNote = text("صفحة المنتج دي أصلية داخل التطبيق. إتمام الشراء لسه بيتم من نظام المتجر الحالي لحد ما نكمل ربط السلة والدفع بشكل آمن.", 11, MUTED, false);
             checkoutNote.setLineSpacing(dp(3), 1f);
