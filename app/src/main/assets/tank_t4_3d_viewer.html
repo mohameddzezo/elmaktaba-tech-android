@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090909;color:#fff;font-family:Arial,sans-serif}
+#stage{position:relative;width:100%;height:100%;background:radial-gradient(circle at 50% 42%,#26221a 0,#121212 52%,#090909 100%)}
+#view{width:100%;height:100%;display:block;touch-action:none}
+.hint{position:absolute;right:12px;left:12px;bottom:12px;text-align:center;font-size:12px;color:#c9c9c9;pointer-events:none;text-shadow:0 1px 5px #000}
+.reset{position:absolute;top:12px;left:12px;border:1px solid #5a4817;background:#211b0d;color:#f5c518;border-radius:18px;padding:8px 12px;font-size:11px}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f5c518;font-size:13px;background:#090909}
+.loading.off{display:none}
+.error{color:#ffcf64;padding:18px;text-align:center;line-height:1.7}
+</style>
+<script type="importmap">
+{
+ "imports": {
+   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+ }
+}
+</script>
+</head>
+<body>
+<div id="stage">
+<canvas id="view"></canvas>
+<button id="reset" class="reset" type="button">إعادة العرض</button>
+<div id="loading" class="loading">جاري تجهيز المجسم ثلاثي الأبعاد...</div>
+<div class="hint">اسحب الساعة لتدويرها · استخدم إصبعين للتقريب والتبعيد</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const stage=document.getElementById('stage'),canvas=document.getElementById('view'),loading=document.getElementById('loading');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x090909);
+const camera=new THREE.PerspectiveCamera(38,1,0.1,500);camera.position.set(0,58,112);
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}
+catch(error){loading.innerHTML='<div class="error">جهازك أو إصدار WebView لا يدعم عرض 3D حاليًا</div>';throw error;}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,-7,0);
+controls.enableDamping=true;controls.dampingFactor=0.065;controls.enablePan=false;
+controls.minDistance=62;controls.maxDistance=185;controls.rotateSpeed=0.72;controls.zoomSpeed=0.8;
+controls.autoRotate=true;controls.autoRotateSpeed=1.15;controls.update();
+scene.add(new THREE.HemisphereLight(0xcbd7e6,0x17110a,1.5));
+const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(60,100,90);scene.add(key);
+const rim=new THREE.DirectionalLight(0xffc34a,2.1);rim.position.set(-80,35,-70);scene.add(rim);
+const fill=new THREE.PointLight(0xffffff,70,220);fill.position.set(-45,15,65);scene.add(fill);
+const model=new THREE.Group();scene.add(model);
+const steel=new THREE.MeshStandardMaterial({color:0x9da7b0,metalness:0.88,roughness:0.28});
+const steelDark=new THREE.MeshStandardMaterial({color:0x3b4249,metalness:0.82,roughness:0.34});
+const blackMetal=new THREE.MeshStandardMaterial({color:0x101316,metalness:0.62,roughness:0.36});
+const rubber=new THREE.MeshStandardMaterial({color:0x171a1d,metalness:0.02,roughness:0.88});
+const gold=new THREE.MeshStandardMaterial({color:0xf5c518,metalness:0.62,roughness:0.28});
+const glass=new THREE.MeshPhysicalMaterial({color:0x080d11,metalness:0.15,roughness:0.12,clearcoat:1,clearcoatRoughness:0.08});
+function mesh(geometry,material,position=[0,0,0],rotation=[0,0,0]){
+ const m=new THREE.Mesh(geometry,material);m.position.set(...position);m.rotation.set(...rotation);
+ m.castShadow=true;m.receiveShadow=true;model.add(m);return m;
+}
+function torus(radius,tube,material,y){return mesh(new THREE.TorusGeometry(radius,tube,18,128),material,[0,y,0],[-Math.PI/2,0,0]);}
+// Stainless case: reference dimensions 48.6 × 48.6 × 13.7 mm.
+mesh(new THREE.CylinderGeometry(23.8,23.8,13.7,128),steel);
+mesh(new THREE.CylinderGeometry(22.9,23.3,2.1,128),steelDark,[0,-5.35,0]);
+torus(23.55,0.68,steel,6.35);torus(21.8,1.5,steel,6.9);
+torus(19.85,0.72,blackMetal,7.25);torus(19.18,0.19,gold,7.72);
+mesh(new THREE.CylinderGeometry(19,19,0.35,128),blackMetal,[0,7.1,0]);
+mesh(new THREE.CircleGeometry(18.85,128),glass,[0,7.32,0],[-Math.PI/2,0,0]);
+// Printed AMOLED dial texture.
+const dial=document.createElement('canvas');dial.width=512;dial.height=512;const ctx=dial.getContext('2d');
+ctx.fillStyle='#030608';ctx.fillRect(0,0,512,512);ctx.strokeStyle='#65717b';ctx.lineWidth=3;
+ctx.beginPath();ctx.arc(256,256,248,0,Math.PI*2);ctx.stroke();
+for(let i=0;i<60;i++){const a=i*Math.PI/30-Math.PI/2,r1=i%5===0?218:228,r2=244;
+ ctx.strokeStyle=i%5===0?'#d8e0e7':'#697680';ctx.lineWidth=i%5===0?4:1.5;
+ ctx.beginPath();ctx.moveTo(256+Math.cos(a)*r1,256+Math.sin(a)*r1);ctx.lineTo(256+Math.cos(a)*r2,256+Math.sin(a)*r2);ctx.stroke();}
+ctx.fillStyle='#f0f2f4';ctx.textAlign='center';ctx.font='bold 28px Arial';ctx.fillText('KOSPET',256,83);
+ctx.font='bold 17px Arial';ctx.fillText('TANK T4',256,106);ctx.strokeStyle='#59656e';ctx.lineWidth=3;
+for(const [x,y,r] of [[256,165,49],[174,300,43],[338,300,43],[256,390,34]]){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}
+ctx.font='bold 52px Arial';ctx.fillStyle='#f6f7f8';ctx.fillText('10:08',256,268);
+ctx.font='bold 18px Arial';ctx.fillStyle='#f5a12b';ctx.fillText('MON 26  ·  97 BPM',256,296);
+ctx.font='bold 16px Arial';ctx.fillStyle='#b7c0c8';ctx.fillText('742 hPa   24°C',256,320);
+ctx.strokeStyle='#f3f5f7';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(256,256);ctx.lineTo(295,166);ctx.stroke();
+ctx.strokeStyle='#d74c34';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(256,256);ctx.lineTo(110,205);ctx.stroke();
+ctx.fillStyle='#e4e8ec';ctx.beginPath();ctx.arc(256,256,7,0,Math.PI*2);ctx.fill();
+const dialTexture=new THREE.CanvasTexture(dial);dialTexture.colorSpace=THREE.SRGBColorSpace;
+const dialFace=new THREE.Mesh(new THREE.CircleGeometry(18.6,128),new THREE.MeshBasicMaterial({map:dialTexture,side:THREE.DoubleSide}));
+dialFace.position.set(0,7.39,0);dialFace.rotation.x=-Math.PI/2;model.add(dialFace);
+// Four side controls.
+for(const side of [-1,1])for(const z of [-7,7]){
+ mesh(new THREE.CylinderGeometry(2.6,2.6,3.5,40),steelDark,[side*24,0,z],[0,0,Math.PI/2]);
+ mesh(new THREE.CylinderGeometry(1.95,1.95,1.4,40),steel,[side*25.9,0,z],[0,0,Math.PI/2]);
+}
+// Bezel screws.
+for(const angle of [45,135,225,315]){const a=angle*Math.PI/180,x=21.7*Math.cos(a),z=21.7*Math.sin(a);
+ mesh(new THREE.CylinderGeometry(1,1,0.34,32),steelDark,[x,7.93,z]);
+ mesh(new THREE.BoxGeometry(1,0.12,0.16),blackMetal,[x,8.12,z],[0,angle*Math.PI/180,0]);}
+// Lugs and pins.
+for(const zs of [-1,1])for(const xs of [-1,1]){
+ mesh(new THREE.BoxGeometry(7.5,5.5,8.5),steelDark,[xs*8.4,-2.2,zs*22.3]);
+ mesh(new THREE.CylinderGeometry(1,1,8,24),steel,[xs*8.4,-2.2,zs*22.2],[Math.PI/2,0,0]);}
+// Curved silicone band ribbon.
+const path=[new THREE.Vector3(0,-5.8,-20),new THREE.Vector3(0,-12,-31),new THREE.Vector3(0,-21,-44),
+ new THREE.Vector3(0,-30,-53),new THREE.Vector3(0,-37,-52),new THREE.Vector3(0,-41,-43),
+ new THREE.Vector3(0,-42,-25),new THREE.Vector3(0,-42,0),new THREE.Vector3(0,-42,25),
+ new THREE.Vector3(0,-41,43),new THREE.Vector3(0,-37,52),new THREE.Vector3(0,-30,53),
+ new THREE.Vector3(0,-21,44),new THREE.Vector3(0,-12,31),new THREE.Vector3(0,-5.8,20)];
+const curve=new THREE.CatmullRomCurve3(path,false,'catmullrom',0.25),pts=curve.getPoints(150),verts=[],indices=[];
+for(let i=0;i<pts.length;i++){const tangent=curve.getTangent(i/(pts.length-1)).normalize();
+ const normal=new THREE.Vector3(-tangent.z,0,tangent.x).normalize(),p=pts[i];
+ const v=[p.clone().add(new THREE.Vector3(-10.8,0,0)).addScaledVector(normal,-1.65),
+ p.clone().add(new THREE.Vector3(10.8,0,0)).addScaledVector(normal,-1.65),
+ p.clone().add(new THREE.Vector3(10.8,0,0)).addScaledVector(normal,1.65),
+ p.clone().add(new THREE.Vector3(-10.8,0,0)).addScaledVector(normal,1.65)];
+ for(const q of v)verts.push(...q.toArray());
+ if(i<pts.length-1){const k=i*4,n=k+4;indices.push(k,k+1,n+1,k,n+1,n,k+1,k+2,n+2,k+1,n+2,n+1,k+2,k+3,n+3,k+2,n+3,n+2,k+3,k,n,n+3);}}
+const strapGeo=new THREE.BufferGeometry();strapGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+strapGeo.setIndex(indices);strapGeo.computeVertexNormals();mesh(strapGeo,rubber);
+// Molded ribs and ventilation marks.
+for(const side of [-1,1]){for(const z of [side*32,side*38,side*44]){
+ mesh(new THREE.BoxGeometry(1.2,1,5.8),steelDark,[-7,-9.3,z]);mesh(new THREE.BoxGeometry(1.2,1,5.8),steelDark,[7,-9.3,z]);}
+ for(const z of [side*37,side*44,side*50])mesh(new THREE.BoxGeometry(7.5,0.7,2.8),blackMetal,[0,-13.5,z]);}
+// Rear optical sensor stack.
+mesh(new THREE.CylinderGeometry(18.2,18.2,1,96),steelDark,[0,-7.2,0]);
+mesh(new THREE.CylinderGeometry(12.4,12.4,1.1,80),blackMetal,[0,-8.2,0]);
+const sensorRing=new THREE.Mesh(new THREE.TorusGeometry(10.4,0.52,16,72),steel);sensorRing.rotation.x=-Math.PI/2;sensorRing.position.y=-8.8;model.add(sensorRing);
+mesh(new THREE.CylinderGeometry(8.7,8.7,0.35,64),blackMetal,[0,-8.82,0]);
+for(const [x,z] of [[-4.4,0],[4.4,0],[0,-4.4],[0,4.4]])mesh(new THREE.CylinderGeometry(1.35,1.35,0.2,24),gold,[x,-9.08,z]);
+function resize(){const w=Math.max(stage.clientWidth,1),h=Math.max(stage.clientHeight,1);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+new ResizeObserver(resize).observe(stage);resize();
+let running=true;function animate(){if(!running)return;requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+animate();document.addEventListener('visibilitychange',()=>{running=!document.hidden;if(running)animate();});
+controls.addEventListener('start',()=>{controls.autoRotate=false;});
+document.getElementById('reset').addEventListener('click',()=>{controls.reset();controls.autoRotate=true;});
+loading.classList.add('off');window.pauseTankViewer=()=>{running=false;};window.resumeTankViewer=()=>{if(!running){running=true;animate();}};
+</script>
+</body>
+</html>
